@@ -1,10 +1,40 @@
+# Godot Tiny MMO for Northflank (portable: no host URL baked in).
+# Client uses its own origin; world URL comes from PUBLIC_WORLD_URL at runtime.
 FROM ubuntu:24.04
-RUN apt-get update && apt-get install -y curl unzip git nodejs libfontconfig1 ca-certificates && rm -rf /var/lib/apt/lists/*
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl unzip git nodejs python3 libfontconfig1 ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
-RUN git clone --depth 1 https://github.com/SlayHorizon/godot-tiny-mmo.git game
+
+# Pinned upstream commit (the one measured/tested locally, 2026-12-26).
+ARG UPSTREAM_COMMIT=f4ed04f20963c3285117e58b1149fa1117658d3c
+RUN git clone https://github.com/SlayHorizon/godot-tiny-mmo.git game \
+ && cd game && git checkout "$UPSTREAM_COMMIT"
+
 COPY start.sh proxy.js /app/
-RUN curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip && unzip /tmp/godot.zip -d /usr/local/bin && mv /usr/local/bin/Godot_v4.6-stable_linux.x86_64 /usr/local/bin/godot && chmod +x /usr/local/bin/godot
-RUN mkdir -p ~/.local/share/godot/export_templates/4.6.stable && curl -sL -o /tmp/t.tpz https://github.com/godotengine/godot/releases/download/4.6-stable/Godot_v4.6-stable_export_templates.tpz && unzip -o -j /tmp/t.tpz 'templates/web_nothreads_*.zip' 'templates/linux_release.x86_64' 'templates/version.txt' -d ~/.local/share/godot/export_templates/4.6.stable && rm /tmp/t.tpz
-RUN cd /app/game && sed -i 's|https://ws.ekoniaonline.com|https://godot-tiny-mmo.onrender.com|' source/common/network/gateway_api.gd && sed -i 's|if client_version == server_version:|if true or client_version == server_version:|' source/server/gateway/http_server.gd && sed -i 's|public_url="127.0.0.1"|public_url="wss://godot-tiny-mmo.onrender.com/world"|' data/config/world_config.cfg && sed -i 's|pointing/emulate_mouse_from_touch=false|pointing/emulate_mouse_from_touch=true|' project.godot && sed -i 's|window/stretch/mode="canvas_items"|window/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\nwindow/handheld/orientation="landscape"|' project.godot && sed -i 's|html/experimental_virtual_keyboard=false|html/experimental_virtual_keyboard=true|' export_presets.cfg && sed -i 's|if not OS.has_feature("web"):|if true:|' source/client/ui/hud/hud.gd && sed -i 's|if OS.has_feature("web"):|if false:|' source/common/gameplay/weather/weather_layer.gd && sed -i 's|stick_deadzone_enter: float = 0.5|stick_deadzone_enter: float = 0.35|' source/client/local_player/input_component.gd && sed -i 's|if DisplayServer.is_touchscreen_available():|if true:|' source/client/local_player/input_component.gd && godot --headless --import || true
-RUN cd /app/game && mkdir -p build/web && godot --headless --export-release Web build/web/index.html || true; godot --headless --export-release ServerUbuntu build/server.x86_64 || true; godot --headless --export-pack ServerUbuntu build/server.pck || true; ls -lh build
-CMD ["bash","start.sh"]
+COPY patches/apply_patches.py /app/patches/
+RUN cd /app/game && python3 /app/patches/apply_patches.py
+
+# Godot 4.6 editor binary: builds the web client and runs the 3 servers.
+RUN curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.6-stable/Godot_v4.6-stable_linux.x86_64.zip \
+ && unzip /tmp/godot.zip -d /usr/local/bin \
+ && mv /usr/local/bin/Godot_v4.6-stable_linux.x86_64 /usr/local/bin/godot \
+ && chmod +x /usr/local/bin/godot && rm /tmp/godot.zip
+
+RUN mkdir -p ~/.local/share/godot/export_templates/4.6.stable \
+ && curl -sL -o /tmp/t.tpz https://github.com/godotengine/godot/releases/download/4.6-stable/Godot_v4.6-stable_export_templates.tpz \
+ && unzip -o -j /tmp/t.tpz 'templates/web_nothreads_*.zip' 'templates/linux_release.x86_64' 'templates/version.txt' -d ~/.local/share/godot/export_templates/4.6.stable \
+ && rm /tmp/t.tpz
+
+RUN cd /app/game && godot --headless --import || true
+RUN cd /app/game && mkdir -p build/web \
+ && godot --headless --export-release Web build/web/index.html \
+ && test -f build/web/index.html \
+ && ls -lh build/web \
+ && rm -rf ~/.local/share/godot/export_templates
+
+ENV PORT=10000
+EXPOSE 10000
+CMD ["bash", "start.sh"]
