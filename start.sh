@@ -1,8 +1,8 @@
 #!/bin/bash
 cd /app/game
-./build/server.x86_64 --headless --main-pack build/server.pck --mode=master-server &
+godot --headless --path . --mode=master-server &
 sleep 5
-./build/server.x86_64 --headless --main-pack build/server.pck --mode=world-server &
+godot --headless --path . --mode=world-server &
 sleep 5
-./build/server.x86_64 --headless --main-pack build/server.pck --mode=gateway-server &
+godot --headless --path . --mode=gateway-server &
 node /app/proxy.js
