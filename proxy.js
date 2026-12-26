@@ -5,10 +5,7 @@ const server=http.createServer((req,res)=>{
  let f=path.join(root,req.url==='/'?'index.html':req.url.split('?')[0]);
  fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);res.end();return;}
  res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store','Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'});
- if(f.endsWith('index.html')){let h=d.toString().replace('</body>',`<script>
- document.addEventListener('touchstart',e=>{const t=e.touches[0];const c=document.querySelector('canvas');if(c){c.focus();c.dispatchEvent(new MouseEvent('mousedown',{clientX:t.clientX,clientY:t.clientY,bubbles:true}));}},{passive:true});
- document.addEventListener('touchend',e=>{const t=e.changedTouches[0];const c=document.querySelector('canvas');if(c){c.dispatchEvent(new MouseEvent('mouseup',{clientX:t.clientX,clientY:t.clientY,bubbles:true}));c.dispatchEvent(new MouseEvent('click',{clientX:t.clientX,clientY:t.clientY,bubbles:true}));}},{passive:true});
- </script>
+ if(f.endsWith('index.html')){let h=d.toString().replace('</body>',`
 </body>`);res.end(h);}else res.end(d);});});
 server.on('upgrade',(req,socket,head)=>{const port=req.url.startsWith('/world')?8087:8088;
  const up=net.connect(port,'127.0.0.1',()=>{up.write(`GET / HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\n`+Object.entries(req.headers).filter(([k])=>k!=='host').map(([k,v])=>`${k}: ${v}`).join('\r\n')+'\r\n\r\n');if(head.length)up.write(head);socket.pipe(up);up.pipe(socket);});
