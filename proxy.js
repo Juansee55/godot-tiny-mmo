@@ -15,6 +15,7 @@ const server=http.createServer((req,res)=>{
   document.dispatchEvent(new KeyboardEvent('keydown',{key:ch,code:'Key'+ch.toUpperCase(),bubbles:true}));
   document.dispatchEvent(new KeyboardEvent('keyup',{key:ch,bubbles:true}));});
  kbin.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Backspace'){document.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,code:e.key,bubbles:true}));}});
+ window.addEventListener('blur',()=>{for(const k of ['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])document.dispatchEvent(new KeyboardEvent('keyup',{key:k,bubbles:true}));});
  </script></body>`);res.end(h);}else res.end(d);});});
 server.on('upgrade',(req,socket,head)=>{const port=req.url.startsWith('/world')?8087:8088;
  const up=net.connect(port,'127.0.0.1',()=>{up.write(`GET / HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\n`+Object.entries(req.headers).filter(([k])=>k!=='host').map(([k,v])=>`${k}: ${v}`).join('\r\n')+'\r\n\r\n');if(head.length)up.write(head);socket.pipe(up);up.pipe(socket);});
