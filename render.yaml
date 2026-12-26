@@ -1,0 +1,5 @@
+services:
+  - type: web
+    name: godot-tiny-mmo
+    runtime: docker
+    plan: free
